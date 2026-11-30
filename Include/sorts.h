@@ -26,7 +26,7 @@
 
 
 
-//dumb stupid declarations for primitives, since I can't be assed to make this .h file go kaboom!
+//dumb stupid declarations for primitives, since I can't be assed to redo everything by hand. Function names are verbose, by design.
 UNSIGNEDRADIXSORT(uint8_t)
 UNSIGNEDRADIXSORT(uint16_t)
 UNSIGNEDRADIXSORT(uint32_t)

@@ -8,7 +8,7 @@ typedef int32_t i32;
 
 
 #define CONSTRUCTCOUNTSORT(T)\
-    void T##_countsort(T* arr, size_t size,  int pow){\
+    static inline void T##_countsort(T* arr, size_t size,  int pow){\
         T* output = malloc(sizeof(T) * size);\
         uint32_t counts[256] = {0};\
         for(size_t i = 0; i < size; i++){\

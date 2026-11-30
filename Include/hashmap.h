@@ -26,7 +26,7 @@ enum {
     V* name##_get(name* map, K key);\
     bool name##_remove(name* map, K key);
 
-
+//Does what it says. Documentation coming soon!
 #define HASHMAP_LINEARPROBING_DEFINE(name, K,V, HASH_FUNC, EQ)\
     HASHMAP_LINEARPROBING_DECLARE(name, K, V) \
     name* name##_initSize(size_t cap){\
