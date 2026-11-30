@@ -1,9 +1,19 @@
-#include "LinkedList.h"
-#include "Vector.h"
+#include "cutils.h"
 #include <stdio.h>
-#include "sorts.h"
+
+static inline size_t hash_int(int x) {
+    return (size_t)x * 2654435761u;
+}
+static inline bool equalint(int a, int b){
+    return a == b;
+}
 DEFINELIST(int);
-VECTOR_DECLARE(int);
+VECTOR_DEFINE(int);
+HASHMAP_LINEARPROBING_DEFINE(testMap, int, int, hash_int, equalint);
+
+
+
+
 
 int main(int argc, char const *argv[])
 {
@@ -30,13 +40,40 @@ int main(int argc, char const *argv[])
     for(uint32_t i = 0; i < 20; i++){
         testU[19 - i] = i;
     }
+    testU[3] = 1900;
     for(int i = 0; i < 20; i++){
         printf("%lu ", testU[i]);
     }
-    u32_RadixSort(testU, 20);
+    printf("\n");
+    radixsort_uint32_t(testU, 20);
     for(int i = 0; i < 20; i++){
         printf("%lu ", testU[i]);
     }
+    printf("\n");
     free(testU);
+
+
+
+    testMap* tt = testMap_init();
+    testMap_insert(tt, 1 , 11);
+    testMap_insert(tt, 2, 22);
+    testMap_insert(tt,10, 300);
+    printf("%d \n", *testMap_get(tt,1));
+    printf("%d \n", *testMap_get(tt,2));
+    printf("%d \n", *testMap_get(tt,10));
+    testMap_insert(tt, 2, 21);
+    printf("%d \n", *testMap_get(tt,2));
+    testMap_delete(tt);
+    tt = testMap_init();
+    printf("%d\n", tt->cap);
+    for(size_t i = 0; i < 8; i++){
+        testMap_insert(tt, i,i);
+    }
+    for(size_t i = 0; i < 8; i++){
+        printf("%zu %zu\n",i,*testMap_get(tt,i));
+    }
+    printf("%d\n", tt->occ);
+    printf("%d\n", tt->cap);
+    testMap_delete(tt);
     return 0;
 }
