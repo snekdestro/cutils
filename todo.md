@@ -1,0 +1,17 @@
+## Crap I gotta do
+- [ ] Custom String Type(s)
+    - [ ] String View (Constant char*)
+    - [ ] dstring (dynamic string)
+        - [ ] Concat, append
+    - [ ] Don't explode (optional)
+- [ ] Full Hashmap storage
+    - [ ] Linear probing
+        - [x] Works!
+        - [ ] Refactor for array of structs (slightly better locality)
+- [ ] Test like everything
+    - [ ] Map test
+        - [ ] Doesn't explode
+        - [ ] Handles large ish data sets
+        - [ ] Runtime stuff (speed!!!)
+    - [ ] Intro sort tests
+    - [ ] Radix sort tests
