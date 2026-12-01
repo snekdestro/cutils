@@ -57,7 +57,7 @@ int main(int argc, char const *argv[])
 
 
 
-    testMap* tt = testMap_init();
+    testMap* tt = testMap_alloc();
     testMap_insert(tt, 1 , 11);
     testMap_insert(tt, 2, 22);
     testMap_insert(tt,10, 300);
@@ -67,7 +67,7 @@ int main(int argc, char const *argv[])
     testMap_insert(tt, 2, 21);
     printf("%d \n", *testMap_get(tt,2));
     testMap_delete(tt);
-    tt = testMap_init();
+    tt = testMap_alloc();
     printf("%d\n", tt->cap);
     for(size_t i = 0; i < 8; i++){
         testMap_insert(tt, i,i);
