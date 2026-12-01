@@ -8,7 +8,7 @@ enum {
     CUTILS_HASHMAP_OCCUPIED = 1,
     CUTILS_HASHMAP_TOMBSTONE = 2,
 };
-static inline int64_t cutils_mix(int64_t h){
+static inline uint64_t cutils_mix(uint64_t h){
     h ^= h >> 33; h *= 0xff51afd7ed558ccdULL;
     h ^= h >> 33; h *= 0xc4ceb9fe1a85ec53ULL;
     h ^= h >> 33;
