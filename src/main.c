@@ -12,7 +12,7 @@ static inline bool lqint(int a, int b){
 }
 DEFINELIST(int);
 VECTOR_DEFINE(int);
-HASHMAP_LINEARPROBING_DEFINE(testMap, int, int, hash_int, equalint);
+HASHMAP_LINEARPROBING_IMPL(testMap, int, int, hash_int, equalint);
 INTROSORT(int, lqint);
 
 

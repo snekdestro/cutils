@@ -7,7 +7,8 @@
 - [ ] Full Hashmap storage
     - [ ] Linear probing
         - [x] Works!
-        - [ ] Refactor for array of structs (slightly better locality)
+        - [x] Refactor for array of structs (slightly better locality)
+        - [ ]
 - [ ] Test like everything
     - [ ] Map test
         - [ ] Doesn't explode

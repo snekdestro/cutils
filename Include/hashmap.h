@@ -8,55 +8,58 @@ enum {
     CUTILS_HASHMAP_OCCUPIED = 1,
     CUTILS_HASHMAP_TOMBSTONE = 2,
 };
+static inline int64_t cutils_mix(int64_t h){
+    h ^= h >> 33; h *= 0xff51afd7ed558ccdULL;
+    h ^= h >> 33; h *= 0xc4ceb9fe1a85ec53ULL;
+    h ^= h >> 33;
+    return h;
+}
+//Does what it says. Documentation coming soon!
 #define HASHMAP_LINEARPROBING_DECLARE(name, K, V) \
     typedef struct name##_entry{\
         K key;\
         V val;\
         uint8_t state;\
-    } name_##_entry;\
+    } name##_entry;\
     typedef struct name\
     {\
-        K* keys;\
-        V* vals;\
-        uint8_t* states;\
+        name##_entry* entries;\
         size_t len;\
         size_t occ;\
         size_t cap;\
     } name;\
-    bool name##_insert(name* map, K key, V value); \
     void name##_delete(name* m);\
-    name* name##_alloc();\
-    void name##_rehash(name* map);\
+    name* name##_alloc(void);\
     bool name##_insert(name* map, K key, V val);\
     V* name##_get(name* map, K key);\
     bool name##_remove(name* map, K key);\
     name name##_init_size(size_t cap);\
     void name##_destroy(name* m);\
-    name name##_init();\
+    name name##_init(void);\
     name* name##_alloc_size(size_t cap);
-//Does what it says. Documentation coming soon!
+
 #define HASHMAP_LINEARPROBING_DEFINE(name, K,V, HASH_FUNC, EQ)\
-    HASHMAP_LINEARPROBING_DECLARE(name, K, V) \
+    static inline size_t name##_mixedhash(K key){\
+        return cutils_mix(HASH_FUNC(key));\
+    }\
+    static inline size_t name##_index(name* map, K key){\
+        return name##_mixedhash(key) & (map->cap - 1);\
+    }\
+    static inline size_t name##_index_from_hash(name* m, size_t h){ return h & (m->cap - 1); }\
     name* name##_alloc_size(size_t cap){\
         name* m = malloc(sizeof(name));\
-        m->len =0; \
-        m->cap = cap; \
-        m->keys = malloc(cap * sizeof(K)); \
-        m->vals = malloc(cap * sizeof(V)); \
-        m->states = calloc(cap, sizeof(uint8_t)); \
+        m->len = 0; \
         m->occ = 0; \
+        m->cap = cap; \
+        m->entries = calloc(cap, sizeof(name##_entry)); \
         return m; \
     }\
     void name##_destroy(name* m){\
         if(!m){ \
             return; \
         }\
-        free(m->keys);\
-        free(m->vals);\
-        free(m->states);\
-        m->keys = NULL; \
-        m->vals = NULL; \
-        m->states = NULL; \
+        free(m->entries);\
+        m->entries = NULL; \
     } \
     void name##_delete(name* m){\
         if(!m){\
@@ -65,45 +68,55 @@ enum {
         name##_destroy(m);\
         free(m);\
     }\
-    name* name##_alloc(){\
+    name* name##_alloc(void){\
         return name##_alloc_size(8);\
     }\
     name name##_init_size(size_t cap){\
-        name map = {NULL, NULL, NULL, 0, 0, cap};\
-        map.keys =  malloc(cap * sizeof(K)); \
-        map.vals = malloc(cap * sizeof(V)); \
-        map.states = calloc(cap, sizeof(uint8_t)); \
+        name map = {NULL, 0, 0, cap};\
+        map.entries = calloc(cap, sizeof(name##_entry)); \
         return map;\
     }\
-    name name##_init(){\
+    name name##_init(void){\
         return name##_init_size(8);\
     }\
-    void name##_rehash(name* map){\
-        name newmap = name##_init_size(map->cap << 1);\
+    static inline void name##_insert_rehash(name* map, K key, V val){\
+        size_t idx = name##_index(map, key);\
+        while(map->entries[idx].state){\
+            idx = (idx + 1) & (map->cap - 1);\
+        }\
+        map->entries[idx].state = CUTILS_HASHMAP_OCCUPIED;\
+        map->entries[idx].key = key;\
+        map->entries[idx].val = val;\
+    }\
+    static inline void name##_rehash(name* map){\
+        size_t newcap = (map->len  << 2 > map->cap) ? (map->cap << 1) : map->cap;\
+        name newmap = name##_init_size(newcap);\
+        newmap.len = map->len;\
+        newmap.occ = map->len;\
         for(size_t i = 0; i < map->cap; ++i){\
-            if(map->states[i] ^ 1){ \
+            if(map->entries[i].state != CUTILS_HASHMAP_OCCUPIED){ \
                 continue;\
             }\
-            name##_insert(&newmap, map->keys[i], map->vals[i]); \
+            name##_insert_rehash(&newmap, map->entries[i].key, map->entries[i].val); \
         } \
-        free(map->keys); \
-        free(map->vals); \
-        free(map->states); \
+        free(map->entries); \
         *map = newmap;\
     }\
     bool name##_insert(name* map, K key, V val){\
         if(map->occ >  (map->cap >> 1)){ \
             name##_rehash(map); \
         }\
-        size_t idx = HASH_FUNC(key) & (map->cap - 1);\
-        size_t firststone = 1; \
+        size_t idx = name##_index(map, key);\
+        size_t firststone = 0; \
         bool foundstone = false; \
-        while(map->states[idx]){\
-            if(map->states[idx] == CUTILS_HASHMAP_TOMBSTONE && !foundstone){ \
-                foundstone = true; \
-                firststone = idx; \
-            }else if(map->states[idx] == CUTILS_HASHMAP_OCCUPIED && EQ(map->keys[idx], key)){ \
-                map->vals[idx] = val; \
+        while(map->entries[idx].state){\
+            if(map->entries[idx].state == CUTILS_HASHMAP_TOMBSTONE){ \
+                if(!foundstone){\
+                    foundstone = true; \
+                    firststone = idx; \
+                }\
+            }else if(EQ(map->entries[idx].key, key)){ \
+                map->entries[idx].val = val; \
                 return false; \
             } \
             idx = (idx + 1) & (map->cap - 1);\
@@ -114,40 +127,34 @@ enum {
         }else{\
             map->occ++;\
         }\
-        map->states[idx] = CUTILS_HASHMAP_OCCUPIED;\
-        map->keys[idx] = key;\
-        map->vals[idx] = val;\
+        map->entries[idx].state = CUTILS_HASHMAP_OCCUPIED;\
+        map->entries[idx].key = key;\
+        map->entries[idx].val = val;\
         map->len++; \
         return true; \
     }\
     V* name##_get(name* map, K key){ \
-        size_t idx = HASH_FUNC(key) & (map->cap - 1);\
-        while(map->states[idx]){ \
-            if(map->states[idx] == CUTILS_HASHMAP_TOMBSTONE){ \
-                continue; \
+        size_t idx = name##_index(map, key);\
+        while(map->entries[idx].state){ \
+            if(map->entries[idx].state == CUTILS_HASHMAP_OCCUPIED && EQ(map->entries[idx].key, key)){ \
+                return &map->entries[idx].val; \
             } \
-            if(EQ(map->keys[idx], key)){ \
-                return map->vals + idx; \
-            }\
-            idx++;\
+            idx = (idx + 1) & (map->cap - 1);\
         }\
         return NULL; \
     } \
     bool name##_remove(name* map, K key){\
-        size_t idx = HASH_FUNC(key) & (map->cap - 1);\
-        while(map->states[idx]){ \
-            if(map->states[idx] == CUTILS_HASHMAP_TOMBSTONE){ \
-                continue; \
-            } \
-            if(EQ(map->keys[idx],key)){ \
-                map->states[idx] = CUTILS_HASHMAP_TOMBSTONE;\
+        size_t idx = name##_index(map, key);\
+        while(map->entries[idx].state){ \
+            if(map->entries[idx].state == CUTILS_HASHMAP_OCCUPIED && EQ(map->entries[idx].key, key)){ \
+                map->entries[idx].state = CUTILS_HASHMAP_TOMBSTONE;\
                 map->len--;\
                 return true; \
             }\
-            idx++;\
+            idx = (idx + 1) & (map->cap - 1);\
         }\
         return false; \
-    }\
+    }
 
 
 
@@ -155,7 +162,9 @@ enum {
 
 
 
-
+#define HASHMAP_LINEARPROBING_IMPL(name, K, V, H, EQ) \
+    HASHMAP_LINEARPROBING_DECLARE(name, K, V) \
+    HASHMAP_LINEARPROBING_DEFINE(name, K, V, H, EQ)
 
 
 
