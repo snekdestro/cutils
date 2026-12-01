@@ -7,10 +7,13 @@ static inline size_t hash_int(int x) {
 static inline bool equalint(int a, int b){
     return a == b;
 }
+static inline bool lqint(int a, int b){
+    return a < b;
+}
 DEFINELIST(int);
 VECTOR_DEFINE(int);
 HASHMAP_LINEARPROBING_DEFINE(testMap, int, int, hash_int, equalint);
-
+INTROSORT(int, lqint);
 
 
 
@@ -75,5 +78,19 @@ int main(int argc, char const *argv[])
     printf("%d\n", tt->occ);
     printf("%d\n", tt->cap);
     testMap_delete(tt);
+    int* testI = malloc(32 * sizeof(int));
+    for(int i = 0; i < 32; i++){
+        testI[i] = 32 - i;
+    }
+    for(int i = 0; i < 32; i++){
+        printf("%d ", testI[i]);
+    }
+    printf("\n");
+    sort_int(testI, 32);
+    //sliceheapsort_int(testI, 4, 32);
+    for(int i = 0; i < 32; i++){
+        printf("%d ", testI[i]);
+    }
+    printf("\n");
     return 0;
 }
