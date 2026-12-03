@@ -11,6 +11,7 @@ static inline bool lqint(int a, int b){
     return a < b;
 }
 DEFINELIST(int);
+VECTOR_DECLARE(int);
 VECTOR_DEFINE(int);
 HASHMAP_LINEARPROBING_IMPL(testMap, int, int, hash_int, equalint);
 INTROSORT(int, lqint);
@@ -33,7 +34,7 @@ int main(int argc, char const *argv[])
     List_int_remove(list, 0);
     printf("%lu\n", list->length);
     List_int_delete(list);
-    Vector_int* vec = Vector_int_init();
+    Vector_int* vec = Vector_int_alloc();
     Vector_int_pushback(vec, 1231);
     printf("%d\n", *(Vector_int_at(vec,0)));
     Vector_int_delete(vec);
